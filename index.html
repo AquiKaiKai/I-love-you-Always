@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For You, Always</title>
+<meta name="claude:search" content="An interactive 3D lily bouquet in a night garden, made as a digital apology gift. Visitors rotate the flowers, make them bloom, change their color and read a personal letter.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f2ecf4;--soft:#c3bbd4;--line:#ffffff24;--glass:#161a3b99;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse 70% 55% at 50% 45%,#2d2660,#141a40 50%,#080b22);color:var(--ink);font:15px/1.55 Karla,sans-serif}
+#bg{position:fixed;inset:0;width:100%;height:100%}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+h1,#letter{font-family:'Cormorant Garamond',Georgia,serif}
+h1{position:fixed;top:0;left:0;padding:calc(env(safe-area-inset-top,0px) + 22px) 24px;font-size:clamp(28px,4vw,42px);font-weight:500;font-style:italic;pointer-events:none}
+#panel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(540px,calc(100% - 20px));margin-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);padding:12px 14px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 50px #0006;text-align:center}
+#preview{color:var(--soft);margin-bottom:8px;font-size:14px;line-height:1.4}
+.row{display:flex;gap:8px;justify-content:center;align-items:center}
+.row button:not(.sw){flex:1}
+button{font:600 15px Karla,sans-serif;color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;min-height:48px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button.main{background:#f2ecf4;color:#1a1c42}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+dialog{margin:auto 0 0;width:100%;max-width:100%;max-height:88%;overflow-y:auto;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:26px 22px calc(env(safe-area-inset-bottom,0px) + 20px);background:#1b1d44;color:var(--ink)}
+dialog::backdrop{background:#05071599;backdrop-filter:blur(5px)}
+#letter{font-size:20px;line-height:1.6;white-space:pre-wrap}
+form label{display:block;margin-bottom:10px;color:var(--soft)}
+input,textarea{display:block;width:100%;font:16px Karla,sans-serif;color:var(--ink);background:#0d1030;border:1px solid var(--line);border-radius:8px;padding:10px}
+dialog .row{margin-top:20px;flex-wrap:wrap}
+[hidden]{display:none!important}
+#fail{position:fixed;top:40%;width:100%;text-align:center;padding:0 24px;color:var(--soft)}
+#music{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + var(--panel-h,150px) + 18px);display:flex;align-items:center;gap:10px;padding:5px 16px 5px 5px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #c6b9ff33;border-radius:99px;box-shadow:0 10px 30px #0005;transition:box-shadow .8s,border-color .8s}
+#music.on{border-color:#c6b9ff66;box-shadow:0 10px 30px #0005,0 0 24px #8f80ff55}
+#play{width:44px;height:44px;min-height:44px;padding:0;flex:none;display:grid;place-items:center;border-color:#c6b9ff55;color:#d9d4ff}
+#play svg{width:16px;height:16px;fill:currentColor}
+#play .pause,#music.on #play .play{display:none}
+#music.on #play .pause{display:block}
+#track{font:italic 500 17px/1.1 'Cormorant Garamond',Georgia,serif;white-space:nowrap}
+#eq{display:flex;align-items:flex-end;gap:2px;height:14px}
+#eq i{width:2px;height:100%;border-radius:2px;background:#c6b9ff;transform-origin:bottom;transform:scaleY(.2);transition:transform .4s}
+#music.on #eq i{animation:eq 1.1s ease-in-out infinite alternate}
+#music.on #eq i:nth-child(2){animation-duration:.8s;animation-delay:-.5s}
+#music.on #eq i:nth-child(3){animation-duration:1.4s;animation-delay:-.9s}
+#music.on #eq i:nth-child(4){animation-duration:.95s;animation-delay:-.2s}
+@keyframes eq{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+@media (min-width:960px){#music{right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}}
+@media (prefers-reduced-motion:reduce){#music.on #eq i{animation:none;transform:scaleY(.7)}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="c" aria-label="3D lily bouquet. Drag to turn, pinch or scroll to zoom."></canvas>
+<p id="fail" hidden>The 3D bouquet couldn’t load on this device, but the note is still here for you.</p>
+<h1 id="title"></h1>
+<div id="panel">
+  <p id="preview"></p>
+  <div class="row"><button class="main" id="bloom" aria-pressed="false">Make it bloom</button><button id="read">Read my note</button></div>
+</div>
+<div id="music" role="group" aria-label="Music player">
+  <button id="play" type="button" aria-label="Play PS I Love You"><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+  <span id="track" aria-live="polite">PS I Love You</span>
+  <span id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <audio id="song" loop preload="metadata"><source src="assets/P.S. I LOVE YOU.mp3" type="audio/mpeg"></audio>
+</div>
+<dialog id="note" aria-label="A letter for you" tabindex="-1">
+  <div id="view"><div id="letter"></div><div class="row"><button id="edit" hidden>Edit note</button><button id="close">Close</button></div></div>
+  <form id="form" method="dialog" hidden></form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ===== PERSONALIZE HERE =====
+const CONFIG={
+her:"My Love",you:"Chayil",heading:"I love you, Always.",
+preview:"I'm sorry, baby:(",
+body:`I've been thinking about what happened last night, and I really want you to know that I understand where you're coming from.
+
+I'm sorry I made you feel na nasasakal ka na sa'kin. I realized na at times, the way I've been treating you was unfair. 
+
+You aren't my past and you shouldn't suffer because of what other people did to me. You deserve to be loved without feeling suffocated. I want to be the person who makes you feel safe and loved, not trapped or overwhelmed. 
+
+I want to be the person who lifts you up, not the one who brings you down.
+
+I know that understanding where my behavior comes from doesn't automatically make it okay. It's still my responsibility to work on it, to unlearn those patterns, and make sure that the way I love you doesn't become something that makes you feel trapped rather than appreciated.
+
+We don't have to pretend po na nothing happened or immediately feel okay about everything. I want you to know that I'm listening po, that I acknowledge my mistakes, and that I'm genuinely willing to work on myself.
+
+I'm sorry. You deserve better than what I did, and I'll be better for us. You're the person I want to grow with, and I want to make sure that the way I love you is a source of happiness and comfort, not stress or pain.
+
+I wabuuu soooo muuuchhhh:>`,
+signoff:"With all my love,",bloomed:false};
+
+// ===== Letter (works even without WebGL) =====
+const $=id=>document.getElementById(id),KEY="bloom-note",FIELDS={her:"Her name",you:"Your name",heading:"Main heading",preview:"Short preview",body:"Letter",signoff:"Sign-off"};
+let data={...CONFIG};
+try{Object.assign(data,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+function paint(){$("title").textContent=data.heading;$("preview").textContent=data.preview;$("letter").textContent=`Hello, ${data.her}.\n\n${data.body}\n\n${data.signoff}\n${data.you}`}
+function mode(edit){$("view").hidden=edit;$("form").hidden=!edit}
+const form=$("form");
+for(const k in FIELDS){const l=document.createElement("label"),i=document.createElement(k=="body"?"textarea":"input");i.name=k;if(k=="body")i.rows=10;l.append(FIELDS[k],i);form.append(l)}
+form.insertAdjacentHTML("beforeend",'<div class="row"><button class="main" type="button" id="save">Save changes</button><button type="button" id="restore">Restore original</button><button type="button" id="cancel">Cancel</button></div>');
+const fill=src=>{for(const k in FIELDS)form.elements[k].value=src[k]};
+$("read").onclick=()=>{mode(false);$("edit").hidden=location.hash!="#edit";$("note").showModal();$("note").focus({preventScroll:true});$("note").scrollTop=0;$("view").scrollTop=0;requestAnimationFrame(()=>{$("note").scrollTop=0;$("view").scrollTop=0})};
+$("close").onclick=()=>$("note").close();
+$("edit").onclick=()=>{fill(data);mode(true)};
+$("cancel").onclick=()=>mode(false);
+$("restore").onclick=()=>fill(CONFIG);
+$("save").onclick=()=>{for(const k in FIELDS)data[k]=form.elements[k].value;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}paint();mode(false)};
+paint();
+
+// ===== Music player (starts only when play is pressed) =====
+const song=$("song");song.volume=.35;
+function playing(on){$("music").classList.toggle("on",on);$("play").setAttribute("aria-label",(on?"Pause":"Play")+" PS I Love You")}
+const missing=()=>{playing(false);$("track").textContent="Song unavailable"};
+$("play").onclick=()=>{if(!song.paused)return song.pause();if(song.error||song.networkState==3){$("track").textContent="PS I Love You";song.load()}song.play().catch(e=>{if(e.name!="AbortError")missing()})};
+song.addEventListener("playing",()=>playing(true));
+song.addEventListener("pause",()=>playing(false));
+song.addEventListener("waiting",()=>playing(false));
+song.querySelector("source").addEventListener("error",missing);
+// keep the player just above the panel on narrow screens
+const lift=()=>document.documentElement.style.setProperty("--panel-h",$("panel").offsetHeight+"px");
+lift();addEventListener("resize",lift);document.fonts&&document.fonts.ready.then(lift);
+
+// ===== Night garden backdrop (painted once per resize) =====
+function backdrop(){const c=$("bg"),x=c.getContext("2d"),W=innerWidth,H=innerHeight,q=Math.min(devicePixelRatio,2);c.width=W*q;c.height=H*q;x.scale(q,q);
+let n=7;const r=(a,b)=>a+(n=n*16807%2147483647)/2147483647*(b-a);
+const glow=(px,py,rad,rgb,a)=>{const g=x.createRadialGradient(px,py,0,px,py,rad);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=g;x.fillRect(px-rad,py-rad,rad*2,rad*2)};
+const sky=x.createLinearGradient(0,0,0,H);[[0,"#050720"],[.4,"#161a4c"],[.68,"#46327a"],[.76,"#2a2258"],[1,"#070a1c"]].forEach(a=>sky.addColorStop(...a));x.fillStyle=sky;x.fillRect(0,0,W,H);
+const M=Math.max(W,H);
+for(let i=0;i<6;i++)glow(r(0,W),r(0,H*.6),r(.12,.3)*M,i%3?"104,82,200":"60,130,190",r(.04,.09));
+for(let i=0;i<W*H/6000;i++){const px=r(0,W),py=Math.pow(r(0,1),1.5)*H*.68,s=r(.2,1.1);x.fillStyle=`rgba(226,228,255,${r(.2,.9)})`;x.beginPath();x.arc(px,py,s,0,7);x.fill();}
+// small moon, upper right
+const mx=W*.8,my=H*.17,mr=Math.min(W,H)*.085;glow(mx,my,mr*2.6,"150,130,255",.3);glow(mx,my,mr*1.4,"215,200,255",.25);
+x.save();x.globalAlpha=.75;x.beginPath();x.arc(mx,my,mr,0,7);x.clip();const mg=x.createRadialGradient(mx-mr*.3,my-mr*.3,0,mx,my,mr);mg.addColorStop(0,"#efeaff");mg.addColorStop(.7,"#b9acec");mg.addColorStop(1,"#8472c4");x.fillStyle=mg;x.fillRect(mx-mr,my-mr,mr*2,mr*2);
+for(let i=0;i<24;i++)glow(mx+r(-1,1)*mr,my+r(-1,1)*mr,r(.04,.28)*mr,i%4?"96,80,160":"255,250,255",r(.1,.3));x.restore();
+// hills, then a pond with the moon's broken reflection
+const hz=H*.66;[["#2e2566",-.05,.035],["#17153d",-.015,.022]].forEach(([col,off,amp],k)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,hz);for(let px=0;px<=W+8;px+=8)x.lineTo(px,hz+H*(off+amp*Math.sin(px/(70+k*50)+k*2)+.006*Math.sin(px/13+k)));x.lineTo(W,hz);x.fill()});
+const water=x.createLinearGradient(0,hz,0,H);water.addColorStop(0,"#3b2f78");water.addColorStop(.35,"#151846");water.addColorStop(1,"#050716");x.fillStyle=water;x.fillRect(0,hz,W,H-hz);
+for(let i=0;i<90;i++){const t=Math.pow(r(0,1),1.3),y=hz+t*(H-hz),spread=mr*(.5+t*1.3),w=r(6,46)*(1-t*.4),main=i%4!=0;x.fillStyle=main?`rgba(214,200,255,${r(.12,.6)*(1-t*.6)})`:`rgba(120,140,230,${r(.08,.25)})`;x.fillRect((main?mx+r(-1,1)*r(0,1)*spread:r(0,W))-w/2,y,w,r(.8,2.2))}
+glow(0,0,Math.min(W,260),"5,6,28",.8);
+// foreground bank, with grass and blossoms rooted on it
+const floor=H-$("panel").offsetHeight-6;
+const ground=px=>{const side=Math.abs(px/W-.5)*2;return floor-side*side*H*.06+4*Math.sin(px/37)+2*Math.sin(px/11)};
+const soil=x.createLinearGradient(0,floor-H*.06,0,H);soil.addColorStop(0,"#121a38");soil.addColorStop(1,"#04060f");x.fillStyle=soil;x.beginPath();x.moveTo(0,H);for(let px=0;px<=W+6;px+=6)x.lineTo(px,ground(px));x.lineTo(W,H);x.fill();
+for(let i=0;i<W/1.6;i++){const px=r(0,W),side=Math.abs(px/W-.5)*2,h=r(16,40)+side*side*r(30,85),base=ground(px)+r(3,22),tip=px+r(-22,22);
+x.strokeStyle=["#0d1530","#1b2a50","#2e4470"][i%3];x.lineWidth=r(1.4,3.6);x.lineCap="round";x.beginPath();x.moveTo(px,base);x.quadraticCurveTo(px,base-h*.6,tip,base-h);x.stroke();
+if(i%11==0&&side>.3){glow(tip,base-h,15,"160,140,255",.55);x.fillStyle="#c6b9ff";for(let p=0;p<5;p++){x.beginPath();x.ellipse(tip+Math.cos(p*1.26)*4.5,base-h+Math.sin(p*1.26)*4.5,4.5,2.3,p*1.26,0,7);x.fill()}x.fillStyle="#ffe3a0";x.beginPath();x.arc(tip,base-h,2,0,7);x.fill()}}}
+backdrop();addEventListener("resize",backdrop);
+
+// ===== Bouquet =====
+const VIOLET=["#c4d98c","#35168f","#5b3ac4","#c9b23c","#8fa6ff","#d9d4ff"]; // base, middle, tip, speckle, glow, edge
+let bloomed=data.bloomed,setBloom=()=>{};
+function toggle(){bloomed=!bloomed;$("bloom").textContent=bloomed?"Let it rest":"Make it bloom";$("bloom").setAttribute("aria-pressed",bloomed);setBloom()}
+$("bloom").onclick=toggle;
+
+try{
+const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>x*x*(3-2*x);
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const R=new T.WebGLRenderer({canvas:$("c"),antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=T.sRGBEncoding;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const S=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.1,200),target=V(0,.25,0);
+const C=new T.OrbitControls(cam,$("c"));
+C.target.copy(target);C.enableDamping=true;C.enablePan=false;C.minPolarAngle=.75;C.maxPolarAngle=1.75;C.minDistance=5;C.maxDistance=26;C.autoRotate=!calm;C.autoRotateSpeed=.35;
+let idle;C.addEventListener("start",()=>{C.autoRotate=false;clearTimeout(idle)});C.addEventListener("end",()=>{idle=setTimeout(()=>C.autoRotate=!calm,4000)});
+let base=0;
+function size(){const w=innerWidth,h=innerHeight,top=64,bot=$("panel").offsetHeight+16;R.setSize(w,h,false);cam.aspect=w/h;
+const k=2*Math.tan(cam.fov*Math.PI/360),d=Math.min(22,Math.max(5.6/(k*Math.max(.4,(h-top-bot)/h)),4.8/(k*cam.aspect)));
+cam.setViewOffset(w,h,0,(bot-top)/2,w,h);const dir=base?cam.position.clone().sub(target).normalize():V(0,.42,1).normalize();cam.position.copy(dir.multiplyScalar(d).add(target));base=d}
+addEventListener("resize",size);size();
+S.add(new T.HemisphereLight(0xc9ceff,0x24182f,.55));
+const key=new T.DirectionalLight(0xf0eeff,1.15);key.position.set(3,6,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.03;
+Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4});S.add(key);
+const rim=new T.DirectionalLight(0x8f80ff,.55);rim.position.set(-5,3,-4);S.add(rim);
+const warm=new T.PointLight(0x8fa6ff,0,7);warm.position.set(0,1.6,1);S.add(warm);
+
+// petal textures: canvas top = base of tepal
+const canvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return[c,c.getContext("2d")]};
+const texOf=c=>{const t=new T.CanvasTexture(c);t.anisotropy=4;return t};
+const [cv,g]=canvas(256,512),tex=texOf(cv);tex.encoding=T.sRGBEncoding;
+const cur=VIOLET.map(c=>new T.Color(c));
+const veins=Array.from({length:46},()=>[rnd(-1,1),rnd(.55,1),rnd(.5,1.6),rnd(.06,.22)]);
+const dots=Array.from({length:170},()=>{const u=Math.pow(Math.random(),1.5)*.55+.08;return[128+rnd(-1,1)*rnd(.2,1)*80,u*512,rnd(.7,3),rnd(1,2.4)]});
+const vein=(x,[a,l])=>{x.beginPath();x.moveTo(128+a*18,0);x.bezierCurveTo(128+a*110,170*l,128+a*125,340*l,128+a*14,512*l);x.stroke()};
+const grain=Array.from({length:1400},(_,i)=>[rnd(0,256),rnd(0,512),rnd(1,5),i%2]);
+function drawPetal(){const [a,b,c,sp,,edgeC]=cur.map(x=>"#"+x.getHexString()),gr=g.createLinearGradient(0,0,0,512);
+gr.addColorStop(0,"#9fae5a");gr.addColorStop(.16,a);gr.addColorStop(.5,b);gr.addColorStop(1,c);g.fillStyle=gr;g.fillRect(0,0,256,512);
+const edge=g.createLinearGradient(0,0,256,0);[[0,.55],[.28,0],[.72,0],[1,.55]].forEach(([p,o])=>edge.addColorStop(p,`rgba(255,250,250,${o})`));g.fillStyle=edge;g.fillRect(0,0,256,512);
+g.strokeStyle=a;veins.forEach(v=>{g.globalAlpha=v[3];g.lineWidth=v[2];vein(g,v)});
+g.globalAlpha=.6;g.strokeStyle="#c9d07a";g.lineWidth=5;g.beginPath();g.moveTo(128,0);g.lineTo(128,330);g.stroke();
+g.fillStyle=sp;dots.forEach(([x,y,r,h])=>{g.globalAlpha=.9;g.beginPath();g.ellipse(x,y,r,r*h,0,0,7);g.fill()});g.strokeStyle=edgeC;[[34,.25],[18,.45],[8,.9]].forEach(([lw,al])=>{g.lineWidth=lw;g.globalAlpha=al;g.strokeRect(0,-40,256,552)});
+grain.forEach(([x,y,r,l])=>{g.globalAlpha=.07;g.fillStyle=l?"#fff":a;g.beginPath();g.arc(x,y,r,0,7);g.fill()});g.globalAlpha=1;tex.needsUpdate=true}
+drawPetal();
+const [bc,bg]=canvas(256,512);bg.fillStyle="#808080";bg.fillRect(0,0,256,512);veins.forEach(v=>{bg.strokeStyle=v[2]>1?"#b0b0b0":"#606060";bg.lineWidth=v[2]*1.5;vein(bg,v)});
+for(let i=0;i<2500;i++){bg.fillStyle=i%2?"#999":"#6a6a6a";bg.fillRect(rnd(0,256),rnd(0,512),2,2)}
+const bump=texOf(bc);
+// matte, velvety surface: almost no glare, soft light at grazing angles and through the petal
+const velvet=m=>{m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\nreflectedLight.directSpecular*=.15;reflectedLight.indirectSpecular*=.15;float rimF=pow(1.-saturate(abs(dot(geometry.normal,geometry.viewDir))),2.5);totalEmissiveRadiance+=diffuseColor.rgb*(.05+.22*rimF);")};return m};
+const petalMat=velvet(new T.MeshStandardMaterial({map:tex,bumpMap:bump,bumpScale:.028,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.02,roughness:.92,side:T.DoubleSide,vertexColors:true}));
+const std=(c,o={})=>velvet(new T.MeshStandardMaterial({color:c,roughness:.9,side:T.DoubleSide,...o}));
+const stemM=std(0x52703c),budM=std(0xc3c99a,{bumpMap:bump,bumpScale:.02,vertexColors:true}),filM=std(0xb5e88a),antM=std(0x8a7a1e,{roughness:1,bumpMap:bump,bumpScale:.05}),pistilM=std(0x8fdc7a,{roughness:.7});
+const [lc,lg]=canvas(128,512);lg.fillStyle="#3f6b45";lg.fillRect(0,0,128,512);lg.strokeStyle="#8fb377";
+for(let i=-6;i<=6;i++){lg.globalAlpha=i?.3:.8;lg.lineWidth=i?1:3;lg.beginPath();lg.moveTo(64,0);lg.quadraticCurveTo(64+i*18,256,64,512);lg.stroke()}
+const ltex=texOf(lc);ltex.encoding=T.sRGBEncoding;
+const leafM=[0xffffff,0xc4d8c4,0xa9c2b4].map(c=>std(c,{map:ltex,roughness:.8,bumpMap:ltex,bumpScale:.025}));
+
+const NU=36,NV=16;
+function sheet(){const geo=new T.PlaneGeometry(1,1,NV,NU);geo.setAttribute("color",new T.BufferAttribute(new Float32Array((NU+1)*(NV+1)*3),3));return geo}
+// open: 0 closed trumpet .. 1 recurved star; negative = bud
+function shape(geo,open,len,wid,tw=0){const p=geo.attributes.position,col=geo.attributes.color,o=Math.max(0,open);let r=.07,y=0;
+for(let i=0;i<=NU;i++){const u=i/NU,th=open<0?.5-1.05*u:.22+.65*o+Math.pow(u,2.3)*(-.45+1.9*o)+.3*Math.sin(u*3.14)*(1-.6*o);
+if(i){r+=Math.sin(th)*len/NU;y+=Math.cos(th)*len/NU}
+const w=wid*(.13*(1-u)+Math.pow(Math.sin(Math.PI*Math.pow(u,1.05)),.85)*.95+.004),roll=tw*u*u*o,ao=.5+.5*Math.min(1,u*2.2);
+for(let j=0;j<=NV;j++){const v=j/NV*2-1,av=Math.abs(v),k=i*(NV+1)+j;
+const lift=(.62*v*v-.2*Math.exp(-v*v*45)+.07*Math.exp(-Math.pow((av-.3)*9,2)))*w+(Math.sin(u*24+v*2+tw*9)+.4*Math.sin(u*53+tw*4))*.085*av*av*av*Math.sin(u*3.14)+v*roll*w;
+p.setXYZ(k,r-Math.cos(th)*lift,y+Math.sin(th)*lift,v*w*(1-.12*v*v));col.setXYZ(k,ao,ao,ao)}}
+p.needsUpdate=col.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()}
+const solid=m=>{m.castShadow=m.receiveShadow=true;return m};
+const tube=(pts,rad,m)=>solid(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),28,rad,8),m));
+const ball=(rad,m,x,y,z)=>{const b=solid(new T.Mesh(new T.SphereGeometry(rad,12,10),m));b.scale.set(x,y,z);return b};
+
+const bouquet=new T.Group();S.add(bouquet);
+const flowers=[],tie=V(0,-1.35,0);
+function flower(pos,scale,max,delay,bud){
+const head=new T.Group(),mid=V(pos.x*.3,(pos.y+tie.y)/2,pos.z*.3);
+bouquet.add(tube([tie,mid,pos],bud?.032:.048,stemM));
+bouquet.add(tube([tie,V(-pos.x*.16,-2.1,-pos.z*.16),V(-pos.x*.28,-2.7,-pos.z*.28)],.042,stemM));
+const dir=pos.clone().sub(mid).normalize().add(bud?V(pos.x*.1,0,0):V(pos.x*.3,0,.55+pos.z*.3)).normalize();
+head.position.copy(pos);head.quaternion.setFromUnitVectors(V(0,1,0),dir);head.scale.setScalar(scale);bouquet.add(head);
+head.add(ball(.1,stemM,1,1.7,1));
+const f={head,q:head.quaternion.clone(),tep:[],sta:[],max,delay,t:-1,seed:rnd(0,9),bud};
+for(let i=0;i<6;i++){const geo=sheet(),m=solid(new T.Mesh(geo,bud?budM:petalMat)),outer=i%2;
+m.rotation.y=i*Math.PI/3+rnd(-.1,.1);m.scale.setScalar(outer?.985:1);head.add(m);
+f.tep.push({geo,len:rnd(1.38,1.62),wid:outer?.46:.64,off:rnd(-.07,.07),tw:rnd(-.5,.5)})}
+if(!bud){for(let i=0;i<6;i++){const a=new T.Group(),b=new T.Group(),h=rnd(1.2,1.45);a.rotation.y=i*Math.PI/3+rnd(.3,.7);
+b.add(tube([V(0,0,0),V(.01,h*.55,0),V(.13,h,0)],.018,filM));const an=ball(.052,antM,.85,.8,3);an.position.set(.14,h+.02,0);an.rotation.y=rnd(-.8,.8);b.add(an);a.add(b);head.add(a);f.sta.push(b)}
+head.add(tube([V(0,0,0),V(-.04,.75,0),V(.05,1.6,.05)],.026,pistilM));
+for(let i=0;i<3;i++){const st=ball(.065,pistilM,1,.8,1);st.position.set(.05+.028*Math.cos(i*2.1),1.61,.05+.028*Math.sin(i*2.1));head.add(st)}}
+flowers.push(f)}
+flower(V(0,1.25,.45),1.25,1,0);
+flower(V(-1.05,.6,.3),1.1,.95,.35);
+flower(V(1.08,.8,.15),1.15,1,.6);
+flower(V(-.45,1.85,-.45),1,.9,.9);
+flower(V(.45,.15,.9),.95,.75,1.15);
+flower(V(.9,2.05,-.35),.55,0,0,true);flower(V(-1.35,1.55,-.3),.5,0,0,true);flower(V(.15,2.5,-.3),.44,0,0,true);
+
+const leaves=[];
+for(let i=0;i<15;i++){const len=rnd(1.8,2.8),tw=rnd(-.7,.7),pv=new T.Group(),geo=new T.PlaneGeometry(1,1,6,24),p=geo.attributes.position;
+for(let k=0;k<p.count;k++){const u=.5-p.getY(k),v=p.getX(k)*2,w=.19*Math.sin(Math.PI*Math.pow(u*.97+.02,.75));
+p.setXYZ(k,u*len*.72,u*len*.85-u*u*len*.48+Math.abs(v)*w*.55+v*w*tw*u,v*w)}
+geo.computeVertexNormals();pv.add(solid(new T.Mesh(geo,leafM[i%3])));pv.position.y=rnd(-1,-.3);pv.rotation.y=i*2.4;pv.rotation.z=rnd(-.15,.35);bouquet.add(pv);leaves.push({pv,z:pv.rotation.z,s:i*2.4})}
+// florist wrap: layered paper with gilded edges, tulle and a satin bow
+function paper(base,line,foil,net){const [c,x]=canvas(512,512);
+if(net){x.strokeStyle=base;x.lineWidth=1;x.globalAlpha=.55;for(let k=-512;k<1024;k+=13){x.beginPath();x.moveTo(k,0);x.lineTo(k+512,512);x.moveTo(k,0);x.lineTo(k-512,512);x.stroke()}}
+else{x.fillStyle=base;x.fillRect(0,0,512,512);for(let k=0;k<70;k++){const px=rnd(0,512),py=rnd(0,512);x.strokeStyle=k%2?"#fff":line;x.globalAlpha=rnd(.05,.18);x.lineWidth=rnd(1,4);x.beginPath();x.moveTo(px,py);x.lineTo(px+rnd(-90,90),py+rnd(-90,90));x.lineTo(px+rnd(-120,120),py+rnd(-120,120));x.stroke()}}
+x.globalAlpha=1;x.strokeStyle=foil;x.lineWidth=net?5:12;x.strokeRect(0,0,512,530);if(!net){x.lineWidth=2;x.strokeRect(20,20,472,520)}
+const t=texOf(c);t.encoding=T.sRGBEncoding;return t}
+const pm=(t,o={})=>std(0xffffff,{map:t,bumpMap:t,bumpScale:.03,roughness:.85,...o});
+const navy=pm(paper("#2a2266","#0c0830","#d9b56a")),lilac=pm(paper("#b7a6e0","#6e5aa8","#e8ca84")),ivory=pm(paper("#eee8f6","#a99cc4","#d4ad5c")),
+tulle=pm(paper("#d8ceff",null,"#f0dca8",true),{transparent:true,depthWrite:false});
+// angle (0 = front), arc, top radius, height, corner peak, material
+function wrapSheet(a0,arc,rt,H,peak,m){const geo=new T.PlaneGeometry(1,1,40,28),p=geo.attributes.position,uv=geo.attributes.uv;
+for(let k=0;k<p.count;k++){const u=uv.getX(k)*2-1,t=uv.getY(k),a=a0+u*arc/2;
+const r=.22+(rt-.22)*Math.pow(t,1.7)+t*(.09*Math.sin(u*9+a0*3)+.045*Math.sin(u*23+t*7+a0))+u*.035;
+const h=H*(1+peak*Math.pow(1-Math.abs(u),1.8)+.035*Math.sin(u*14+a0));p.setXYZ(k,Math.sin(a)*r,-2.4+t*h,Math.cos(a)*r)}
+geo.computeVertexNormals();const mesh=solid(new T.Mesh(geo,m));if(m.transparent)mesh.castShadow=false;bouquet.add(mesh)}
+wrapSheet(Math.PI,2.5,1.45,2.55,.3,navy);
+for(const q of [-1,1]){wrapSheet(q*2.05,2.1,1.34,2.15,.36,navy);wrapSheet(q*2.45,1.9,1.18,2.2,.22,lilac);
+wrapSheet(q*1.3,1.9,1.12,1.55,.4,lilac);wrapSheet(q*1.65,1.6,1.27,1.85,.3,tulle)}
+wrapSheet(-.75,2.3,.93+.01,1.3,.28,ivory);wrapSheet(.75,2.3,.98,1.22,.28,ivory);wrapSheet(0,2.2,.86,.95,-.18,lilac);
+const [rc,rx]=canvas(128,32);rx.fillStyle="#e3c483";rx.fillRect(0,0,128,32);rx.fillStyle="#fff1c8";rx.fillRect(8,0,9,32);rx.fillRect(111,0,9,32);rx.fillStyle="#b9934f";rx.fillRect(58,0,12,32);
+const rt=texOf(rc);rt.encoding=T.sRGBEncoding;
+const silk=std(0xffffff,{map:rt,roughness:.55,metalness:.15});
+function ribbon(pts,wd){const curve=new T.CatmullRomCurve3(pts.map(a=>V(...a))),geo=new T.PlaneGeometry(1,1,6,56),p=geo.attributes.position;
+for(let i=0;i<=56;i++){const f=i/56,q=curve.getPoint(f),t=curve.getTangent(f),side=V(-t.y,t.x,0).normalize();
+for(let j=0;j<=6;j++){const v=j/6-.5,w=wd*(.75+.35*Math.sin(f*Math.PI));p.setXYZ(i*7+j,q.x+side.x*v*w,q.y+side.y*v*w,q.z+Math.cos(v*9)*.022)}}
+geo.computeVertexNormals();bouquet.add(solid(new T.Mesh(geo,silk)))}
+const band=solid(new T.Mesh(new T.CylinderGeometry(.56,.47,.27,64,1,true),silk));band.position.y=-1.62;bouquet.add(band);
+const Z=.68,Y=-1.6;
+for(const q of [-1,1]){
+ribbon([[0,Y,Z],[q*.3,Y+.34,Z+.14],[q*.74,Y+.2,Z+.1],[q*.62,Y-.14,Z+.14],[0,Y-.04,Z+.04]],.27);
+ribbon([[0,Y,Z+.02],[q*.28,Y+.06,Z+.2],[q*.5,Y-.2,Z+.18],[q*.28,Y-.3,Z+.16],[0,Y-.06,Z+.05]],.19);
+ribbon([[q*.03,Y-.06,Z+.04],[q*.2,Y-.45,Z+.26],[q*.16,Y-.85,Z+.2],[q*.44,Y-1.35,Z+.24]],.22)}
+const knot=ball(.13,silk,1.15,.95,.75);knot.position.set(0,Y,Z+.08);bouquet.add(knot);
+
+// stars, fireflies
+const dc=document.createElement("canvas");dc.width=dc.height=64;const d=dc.getContext("2d"),rg=d.createRadialGradient(32,32,0,32,32,32);rg.addColorStop(0,"#fff");rg.addColorStop(1,"#fff0");d.fillStyle=rg;d.fillRect(0,0,64,64);
+const dot=new T.CanvasTexture(dc);
+function points(n,sz,o,c,fn){const a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set(fn(),i*3);const geo=new T.BufferGeometry();geo.setAttribute("position",new T.BufferAttribute(a,3));const p=new T.Points(geo,new T.PointsMaterial({map:dot,color:c,size:sz,opacity:o,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));S.add(p);return p}
+points(350,.3,.55,0xcfd4ff,()=>{const a=rnd(0,6.28),r=rnd(30,55);return[r*Math.cos(a),rnd(-12,25),r*Math.sin(a)]});
+const flies=points(24,.16,.75,0xffe3a0,()=>[rnd(-6,6),rnd(-3,5),rnd(-5,3)]);
+const rise=points(60,.1,0,0xffd890,()=>[rnd(-1.8,1.8),rnd(-.5,4),rnd(-1,1)]);
+const loose=Array.from({length:6},(_,i)=>{const geo=sheet();shape(geo,.7,.3,.09);const m=new T.Mesh(geo,petalMat.clone());m.material.transparent=true;m.visible=false;S.add(m);return{m,life:i/6,x:rnd(-1.4,1.4),side:rnd(-1.2,1.2)}});
+
+let frames=0,slow=0,glow=0,zoom=1,clock=new T.Clock(),time=0;
+setBloom=()=>{flowers.forEach(f=>f.from=time+(calm?0:f.delay))};
+if(bloomed){bloomed=false;toggle()}
+const ray=new T.Raycaster();let down;
+$("c").addEventListener("pointerdown",e=>down=e.isPrimary?[e.clientX,e.clientY,performance.now()]:null);
+$("c").addEventListener("pointerup",e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8||performance.now()-down[2]>500)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);if(ray.intersectObject(bouquet,true).length)toggle()});
+$("c").addEventListener("webglcontextlost",e=>{e.preventDefault();$("fail").hidden=false});
+$("c").addEventListener("webglcontextrestored",()=>{$("fail").hidden=true});
+
+R.setAnimationLoop(()=>{
+const dt=Math.min(clock.getDelta(),.05);time+=dt;const sway=calm?0:1;
+flowers.forEach(f=>{
+let t=Math.max(f.t,0);
+if(f.from!==undefined&&time>=f.from)t=clamp(t+(bloomed?1:-1)*dt/(calm?.6:3.2+f.delay));
+if(t!==f.t){f.t=t;const o=ease(t)*f.max;f.tep.forEach(p=>shape(p.geo,f.bud?-1:clamp(.45+o*.55+p.off),p.len,f.bud?p.wid*.75:p.wid,p.tw));f.sta.forEach(s=>s.rotation.z=.12-.45*o)}
+f.head.quaternion.copy(f.q);f.head.rotateX(Math.sin(time*.6+f.seed)*.025*sway);f.head.rotateZ(Math.cos(time*.5+f.seed)*.02*sway)});
+leaves.forEach(l=>l.pv.rotation.z=l.z+Math.sin(time*.5+l.s)*.03*sway);
+glow+=((bloomed?1:0)-glow)*dt*.7;
+warm.intensity=glow*.9;petalMat.emissiveIntensity=.02+glow*.08;rise.material.opacity=glow*.7;
+const z=1-.12*glow;cam.position.sub(target).multiplyScalar(z/zoom).add(target);zoom=z;
+if(sway){const a=flies.geometry.attributes.position,b=rise.geometry.attributes.position;
+for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)+Math.sin(time*.3+i)*dt*.12,a.getY(i)+Math.cos(time*.4+i*2)*dt*.1);a.needsUpdate=true;
+for(let i=0;i<b.count;i++)b.setY(i,b.getY(i)>4?-.5:b.getY(i)+dt*.25);b.needsUpdate=true}
+loose.forEach(p=>{if(!sway||(!p.m.visible&&(!bloomed||glow<.6))){p.m.visible=false;return}p.m.visible=true;p.life+=dt/11;if(p.life>1){p.life=0;if(!bloomed){p.m.visible=false;return}}
+const l=p.life;p.m.position.set(p.x+p.side*l*2+Math.sin(l*9)*.2,1+l*3.5,.5);p.m.rotation.set(time*.4+p.x,time*.3,l*3);p.m.material.opacity=Math.sin(l*Math.PI)*.85});
+if(frames<120){frames++;slow+=dt;if(frames==120&&slow/120>.03){R.setPixelRatio(1.25);key.castShadow=false;size()}}
+C.update();R.render(S,cam)});
+}catch(e){console.error(e);$("fail").hidden=false;$("bloom").hidden=true}
+</script>
+</body>
+</html>
